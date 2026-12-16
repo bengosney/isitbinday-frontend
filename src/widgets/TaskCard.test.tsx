@@ -26,21 +26,13 @@ test('the open-in-tab icon on links is a fixed size', () => {
   expect(icon.style.flexShrink).toBe('0');
 });
 
-test('shows details under the title, with links', () => {
-  const url = 'https://github.com/mr-fatalyst/oxyde';
-  renderCard('Look at oxyde', `Async ORM, compare with Django ${url}`);
-  expect(screen.getByTestId('task-details')).toHaveTextContent('Async ORM, compare with Django');
-  const link = screen.getByRole('link', { name: /github.com\/mr-fatalyst\/oxyde/ });
-  expect(link).toHaveAttribute('href', url);
-  expect(link).toHaveAttribute('target', '_blank');
-});
-
-test('no details, no details line', () => {
+test('the card links to the full view and to edit', () => {
   renderCard('Bins');
-  expect(screen.queryByTestId('task-details')).toBeNull();
+  expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute('href', '/view/1');
+  expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/edit/1');
 });
 
-test('empty details, no details line', () => {
-  renderCard('Bins', '');
-  expect(screen.queryByTestId('task-details')).toBeNull();
+test('the card does not show details', () => {
+  renderCard('Bins', 'Green bin and black bin');
+  expect(screen.queryByText(/Green bin and black bin/)).toBeNull();
 });

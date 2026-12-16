@@ -32,7 +32,8 @@ test('the task form has a details field', async () => {
       </ColorModeProvider>
     </ChakraProvider>
   );
-  const details = await screen.findByLabelText(/details/i);
+  // A real <label>, so it's the text box's accessible name
+  const details = await screen.findByRole('textbox', { name: 'Details' });
   expect(details.tagName).toBe('TEXTAREA');
 });
 
@@ -67,4 +68,26 @@ test('editing a task shows its existing details', async () => {
 test('a task from before details existed edits fine', async () => {
   renderForm({ id: 5, title: 'Bins' });
   expect(await screen.findByLabelText(/details/i)).toHaveValue('');
+});
+
+test('saving an edit sends only the fields that changed', async () => {
+  vi.mocked(apiFetch).mockClear();
+  renderForm({ id: 5, title: 'Bins', details: 'Green and black', due_date: '2026-12-20', repeats: '1 week' });
+  const user = userEvent.setup();
+  const details = await screen.findByLabelText(/details/i);
+  await user.clear(details);
+  await user.type(details, 'Green only');
+  await user.click(screen.getByRole('button', { name: /save task/i }));
+
+  await waitFor(() => expect(apiFetch).toHaveBeenCalled());
+  expect(vi.mocked(apiFetch).mock.calls[0]).toEqual(['api/tasks/tasks/5/', { details: 'Green only' }, 'patch']);
+});
+
+test('saving an unchanged edit sends nothing', async () => {
+  vi.mocked(apiFetch).mockClear();
+  renderForm({ id: 5, title: 'Bins', due_date: '2026-12-20' });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: /save task/i }));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(apiFetch).not.toHaveBeenCalled();
 });

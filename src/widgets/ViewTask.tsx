@@ -1,0 +1,107 @@
+import { useApiFetch } from '../utils/apiFetch';
+import useTokens from '../utils/useTokens';
+import Loader from './Loader';
+import { Box, Button, Flex, Heading, Link as LinkElement, Stack, Text } from '@chakra-ui/react';
+import Linkify from 'linkify-react';
+import React from 'react';
+import { Link } from 'react-router-dom';
+
+export interface ViewableTask {
+  id: number;
+  title: string;
+  details?: string;
+  state?: string;
+  due_date?: string | null;
+  repeats?: string;
+  show_after?: string | null;
+  completed?: string | null;
+}
+
+const formatDate = (value: string) =>
+  new Date(value.length === 10 ? `${value}T00:00:00` : value).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
+const isFuture = (value: string) => value > new Date().toISOString().slice(0, 10);
+
+export const TaskView = ({ task, editPath }: { task: ViewableTask; editPath: string }) => {
+  const tokens = useTokens();
+
+  const schedule: [string, string][] = [];
+  if (task.due_date) schedule.push(['Due', formatDate(task.due_date)]);
+  if (task.repeats) schedule.push(['Repeats', `${task.repeats} after it's done`]);
+  if (task.show_after && isFuture(task.show_after)) schedule.push(['Hidden until', formatDate(task.show_after)]);
+  if (task.completed) schedule.push(['Completed', formatDate(task.completed)]);
+
+  return (
+    <Stack gap={5}>
+      <Heading as="h3" size="md" wordBreak="break-word">
+        <Linkify options={{ target: '_blank', rel: 'noopener noreferrer' }}>{task.title}</Linkify>
+      </Heading>
+
+      <Box>
+        <Text fontSize="12px" fontWeight={600} color={tokens.textMuted} marginBottom="6px">
+          Details
+        </Text>
+        {task.details ? (
+          <Text whiteSpace="pre-wrap" wordBreak="break-word" data-testid="task-details">
+            <Linkify
+              options={{
+                target: '_blank',
+                rel: 'noopener noreferrer',
+                render: ({ attributes, content }) => (
+                  <LinkElement {...attributes} color={tokens.accentText}>
+                    {content}
+                  </LinkElement>
+                ),
+              }}
+            >
+              {task.details}
+            </Linkify>
+          </Text>
+        ) : (
+          <Text color={tokens.textMuted}>No details</Text>
+        )}
+      </Box>
+
+      <Box>
+        <Text fontSize="12px" fontWeight={600} color={tokens.textMuted} marginBottom="6px">
+          Schedule
+        </Text>
+        {schedule.length > 0 ? (
+          <Stack as="dl" gap={1} data-testid="task-schedule">
+            {schedule.map(([label, value]) => (
+              <Flex key={label} gap={2}>
+                <Text as="dt" fontWeight={500} minW="7rem">
+                  {label}
+                </Text>
+                <Text as="dd">{value}</Text>
+              </Flex>
+            ))}
+          </Stack>
+        ) : (
+          <Text color={tokens.textMuted}>Not scheduled</Text>
+        )}
+      </Box>
+
+      <Flex justify="flex-end">
+        <Button asChild colorPalette="brand">
+          <Link to={editPath}>Edit task</Link>
+        </Button>
+      </Flex>
+    </Stack>
+  );
+};
+
+const ViewTask = ({ taskID, editPath }: { taskID: string | number; editPath: string }) => {
+  const data = useApiFetch(`api/tasks/tasks/${taskID}`) as ViewableTask | null;
+  if (data === null) {
+    return <Loader />;
+  }
+  return <TaskView task={data} editPath={editPath} />;
+};
+
+export default ViewTask;
