@@ -1,6 +1,7 @@
 import EditTask from '../widgets/EditTask';
 import Modal from '../widgets/Modal';
 import NewTask from '../widgets/NewTask';
+import ViewTask from '../widgets/ViewTask';
 import React from 'react';
 import { Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -14,6 +15,12 @@ const EditTaskRoute = (props: EditTaskRouteProps) => {
   return <EditTask taskID={id} {...props} />;
 };
 
+const ViewTaskRoute = () => {
+  const { id = '' } = useParams<{ id: string }>();
+  const { pathname } = useLocation();
+  return <ViewTask taskID={id} editPath={pathname.replace(/\/view\/([^/]+)\/?$/, '/edit/$1')} />;
+};
+
 interface TaskModalSectionProps {
   refresh: () => void;
 }
@@ -22,7 +29,7 @@ const TaskModalSection = ({ refresh }: TaskModalSectionProps) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const onClose = () => navigate(pathname.replace(/\/(new|edit\/[^/]+)\/?$/, ''));
+  const onClose = () => navigate(pathname.replace(/\/(new|edit\/[^/]+|view\/[^/]+)\/?$/, ''));
 
   return (
     <Routes>
@@ -51,6 +58,14 @@ const TaskModalSection = ({ refresh }: TaskModalSectionProps) => {
                 onClose();
               }}
             />
+          </Modal>
+        }
+      />
+      <Route
+        path="view/:id"
+        element={
+          <Modal open={true} onClose={onClose} showFooter={false} title="Task">
+            <ViewTaskRoute />
           </Modal>
         }
       />

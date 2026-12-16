@@ -4,7 +4,7 @@ import { chakra, Flex, IconButton, Stack, Text, Link as LinkElement } from '@cha
 import Linkify from 'linkify-react';
 import type { IntermediateRepresentation } from 'linkifyjs';
 import React from 'react';
-import { MdClose, MdDone, MdModeEdit, MdOpenInNew } from 'react-icons/md';
+import { MdClose, MdDone, MdModeEdit, MdOpenInFull, MdOpenInNew } from 'react-icons/md';
 import { Link, useLocation } from 'react-router-dom';
 
 interface Task {
@@ -25,7 +25,7 @@ interface TaskCardProps {
 const TaskCard = ({ task, showDueDate = true, onStateChange = null }: TaskCardProps) => {
   const { id, title, state, due_date, available_state_transitions } = task;
   // Base list URL — strip any open modal segment from the current location
-  const path = useLocation().pathname.replace(/\/(new|edit\/[^/]+)\/?$/, '');
+  const path = useLocation().pathname.replace(/\/(new|edit\/[^/]+|view\/[^/]+)\/?$/, '');
   const tokens = useTokens();
 
   let due = null;
@@ -143,6 +143,19 @@ const TaskCard = ({ task, showDueDate = true, onStateChange = null }: TaskCardPr
       </Stack>
       {/* Negative margin centres the (taller) icon button on the first text line's optical centre,
           which sits ~1px below the line-box centre for mostly-lowercase text */}
+      <IconButton
+        asChild
+        variant="ghost"
+        size="xs"
+        aria-label="View"
+        color={resolved ? tokens.textDim : tokens.textMuted}
+        flex="none"
+        marginTop="-1px"
+      >
+        <Link to={`${path}/view/${id}`.replace('//', '/')}>
+          <MdOpenInFull />
+        </Link>
+      </IconButton>
       <IconButton
         asChild
         variant="ghost"
