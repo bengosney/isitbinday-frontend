@@ -1,4 +1,4 @@
-import apiFetch, {
+import {
   login as doLogin,
   logout as doLogout,
   checkLogin,
@@ -36,7 +36,6 @@ const Auth = ({ children }: { children: React.ReactNode }) => {
     (state: LoginState, action: LoginAction): LoginState => {
       switch (action.type) {
         case ACTION_LOGGED_IN:
-          apiFetch('api/tasks/tasks/auto_archive/');
           return { loggedIn: true };
         case ACTION_LOGGED_OUT:
           return { loggedIn: false };
