@@ -2,7 +2,7 @@ import { TaskSchema } from '../schemas/TaskSchema';
 import { Form } from '../utils/Form';
 import apiFetch from '../utils/apiFetch';
 import { Box, Button, Flex, Grid, Spacer } from '@chakra-ui/react';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface TaskFormValues {
   id: number;
@@ -22,6 +22,14 @@ interface TaskFormProps {
 
 const TaskForm = ({ details, postSave = null, onCancel = null }: TaskFormProps) => {
   const [apiLoading, setApiLoading] = useState(false);
+  const titleRef = useRef<HTMLDivElement>(null);
+
+  // Start typing straight away. Done after mount because a dialog moves focus to itself (or its close
+  // button) when it opens; data-autofocus below makes the dialog pick the title in the first place.
+  useEffect(() => {
+    const timer = setTimeout(() => titleRef.current?.querySelector('input')?.focus());
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <Form<TaskFormValues>
@@ -60,7 +68,9 @@ const TaskForm = ({ details, postSave = null, onCancel = null }: TaskFormProps) 
         }
       }}
     >
-      <Form.Input name="title" />
+      <Box ref={titleRef}>
+        <Form.Input name="title" data-autofocus="" />
+      </Box>
       <Grid templateColumns={{ base: '1fr', sm: '1fr 1fr' }} gap={3}>
         <Form.DateField name="due_date" label="Due date" />
         <Form.Input name="repeats" label="Repeat" />
