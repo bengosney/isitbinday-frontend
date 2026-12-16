@@ -63,9 +63,12 @@ const MainAppSection = () => {
       <Route
         path="/"
         element={
-          <FullPage>
-            <Home />
-          </FullPage>
+          // Logged in already? Go straight to the dashboard, like /login does
+          <PublicRoute>
+            <FullPage>
+              <Home />
+            </FullPage>
+          </PublicRoute>
         }
       />
       <Route
