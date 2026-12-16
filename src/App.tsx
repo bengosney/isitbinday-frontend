@@ -17,15 +17,18 @@ import {
 } from '@chakra-ui/react';
 import { Portal } from '@chakra-ui/react';
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter as Router } from 'react-router-dom';
 import { Provider } from 'use-pouchdb';
 
 function App() {
-  const [fetching, setFetching] = useState(true);
-  window.addEventListener('fetching', (event) => {
-    setFetching((event as CustomEvent<boolean>).detail);
-  });
+  // Shown while apiFetch has requests in flight. Starts hidden: a logged-out visit may make no request at all.
+  const [fetching, setFetching] = useState(false);
+  useEffect(() => {
+    const onFetching = (event: Event) => setFetching((event as CustomEvent<boolean>).detail);
+    window.addEventListener('fetching', onFetching);
+    return () => window.removeEventListener('fetching', onFetching);
+  }, []);
 
   const loader = fetching ? (
     <Portal>
