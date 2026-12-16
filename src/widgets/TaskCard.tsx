@@ -138,6 +138,7 @@ const TaskCard = ({ task, showDueDate = true, onStateChange = null }: TaskCardPr
         </Text>
         {details && (
           <Text
+            data-testid="task-details"
             fontSize="13px"
             lineHeight={1.45}
             whiteSpace="pre-wrap"
