@@ -107,7 +107,8 @@ const TaskCard = ({ task, showDueDate = true, onStateChange = null }: TaskCardPr
         {...attributes}
       >
         <Text as="span">{content}</Text>
-        <MdOpenInNew />
+        {/* Fixed size, and never squeezed when a long link wraps */}
+        <MdOpenInNew size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
       </LinkElement>
     );
   };
