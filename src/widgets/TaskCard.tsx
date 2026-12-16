@@ -10,6 +10,7 @@ import { Link, useLocation } from 'react-router-dom';
 interface Task {
   id: number;
   title?: string;
+  details?: string;
   state?: string;
   due_date?: string | null;
   available_state_transitions?: string[];
@@ -23,7 +24,7 @@ interface TaskCardProps {
 }
 
 const TaskCard = ({ task, showDueDate = true, onStateChange = null }: TaskCardProps) => {
-  const { id, title, state, due_date, available_state_transitions } = task;
+  const { id, title, details, state, due_date, available_state_transitions } = task;
   // Base list URL — strip any open modal segment from the current location
   const path = useLocation().pathname.replace(/\/(new|edit\/[^/]+)\/?$/, '');
   const tokens = useTokens();
@@ -135,6 +136,19 @@ const TaskCard = ({ task, showDueDate = true, onStateChange = null }: TaskCardPr
         >
           <Linkify options={{ render: renderLink, target: '_blank', rel: 'noopener noreferrer' }}>{title}</Linkify>
         </Text>
+        {details && (
+          <Text
+            fontSize="13px"
+            lineHeight={1.45}
+            whiteSpace="pre-wrap"
+            wordBreak="break-word"
+            lineClamp={3}
+            color={tokens.textMuted}
+            title={details}
+          >
+            <Linkify options={{ render: renderLink, target: '_blank', rel: 'noopener noreferrer' }}>{details}</Linkify>
+          </Text>
+        )}
         {chips.length > 0 && (
           <Flex wrap="wrap" gap={1.5}>
             {chips}

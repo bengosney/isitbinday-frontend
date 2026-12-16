@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 interface TaskFormValues {
   id: number;
   title: string;
+  details: string;
   due_date: Date | string | null;
   effort: number;
   blocked_by: string;
@@ -72,6 +73,7 @@ const TaskForm = ({ details, postSave = null, onCancel = null }: TaskFormProps) 
         <Form.Input name="title" data-autofocus="" />
       </Box>
       <Grid templateColumns={{ base: '1fr', sm: '1fr 1fr' }} gap={3}>
+        <Form.TextArea name="details" label="Details" rows={3} />
         <Form.DateField name="due_date" label="Due date" />
         <Form.Input name="repeats" label="Repeat" />
       </Grid>
