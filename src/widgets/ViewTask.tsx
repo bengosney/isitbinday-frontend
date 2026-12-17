@@ -108,17 +108,19 @@ interface ViewTaskProps {
   taskID: string | number;
   editPath: string;
   initial?: ViewableTask;
-  editState?: unknown;
 }
 
-const ViewTask = ({ taskID, editPath, initial, editState }: ViewTaskProps) => {
-  // Show the copy passed from the task card straight away, and swap in the latest once it's fetched
+const ViewTask = ({ taskID, editPath, initial }: ViewTaskProps) => {
+  // Show the copy passed from the task card straight away, and swap in the latest once it's fetched.
+  // The fetch hook can still be holding the previous task's response after the ID changes, so only trust it
+  // when it's for this task.
   const fetched = useApiFetch(`api/tasks/tasks/${taskID}`) as ViewableTask | null;
-  const task = fetched ?? initial ?? null;
+  const task = (fetched && `${fetched.id}` === `${taskID}` ? fetched : initial) ?? null;
   if (task === null) {
     return <Loader />;
   }
-  return <TaskView task={task} editPath={editPath} editState={editState ?? { task }} />;
+  // Hand Edit what's on screen, which is the latest copy once the fetch is back
+  return <TaskView task={task} editPath={editPath} editState={{ task }} />;
 };
 
 export default ViewTask;

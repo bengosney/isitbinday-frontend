@@ -12,8 +12,9 @@ interface EditTaskProps {
 
 const EditTask = ({ taskID, initial, postSave, onCancel = null }: EditTaskProps) => {
   // Use the copy passed from the task card if there is one, so the form doesn't open as a spinner first
-  const fetched = useApiFetch(`api/tasks/tasks/${taskID}`);
-  const data = initial ?? fetched;
+  const fetched = useApiFetch(`api/tasks/tasks/${taskID}`) as Record<string, unknown> | null;
+  // The fetch hook can still be holding the previous task's response after the ID changes
+  const data = initial ?? (fetched && `${fetched.id}` === `${taskID}` ? fetched : null);
 
   if (data === null) {
     return <Loader />;
@@ -21,9 +22,10 @@ const EditTask = ({ taskID, initial, postSave, onCancel = null }: EditTaskProps)
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const TaskFormAny = TaskForm as any;
+  // Keyed on the task, so moving to another task's edit page starts a fresh form rather than saving over the last one
   return (
     <>
-      <TaskFormAny details={data} postSave={postSave} onCancel={onCancel} />
+      <TaskFormAny key={taskID} details={data} postSave={postSave} onCancel={onCancel} />
     </>
   );
 };

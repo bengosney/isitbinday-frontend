@@ -21,13 +21,11 @@ const EditTaskRoute = (props: EditTaskRouteProps) => {
 const ViewTaskRoute = () => {
   const { id = '' } = useParams<{ id: string }>();
   const { pathname } = useLocation();
-  const task = useTaskFromCard();
   return (
     <ViewTask
       taskID={id}
-      initial={task as ViewableTask | undefined}
+      initial={useTaskFromCard() as ViewableTask | undefined}
       editPath={pathname.replace(/\/view\/([^/]+)\/?$/, '/edit/$1')}
-      editState={task ? { task } : undefined}
     />
   );
 };
