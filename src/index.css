@@ -1,4 +1,8 @@
 html {
+  /* Always show the scrollbar so pages don't jump between short and long content. The stable gutter tells
+     a popup's scroll lock that the scrollbar's space is already accounted for, so it doesn't add padding
+     and push the page sideways. Without overflow-y: scroll, locking hides the scrollbar instead. */
+  overflow-y: scroll;
   scrollbar-gutter: stable;
   min-height: 100%;
 }
