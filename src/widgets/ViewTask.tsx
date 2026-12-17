@@ -27,7 +27,13 @@ const formatDate = (value: string) =>
 
 const isFuture = (value: string) => value > new Date().toISOString().slice(0, 10);
 
-export const TaskView = ({ task, editPath }: { task: ViewableTask; editPath: string }) => {
+interface TaskViewProps {
+  task: ViewableTask;
+  editPath: string;
+  editState?: unknown;
+}
+
+export const TaskView = ({ task, editPath, editState }: TaskViewProps) => {
   const tokens = useTokens();
 
   const schedule: [string, string][] = [];
@@ -89,19 +95,32 @@ export const TaskView = ({ task, editPath }: { task: ViewableTask; editPath: str
 
       <Flex justify="flex-end">
         <Button asChild colorPalette="brand">
-          <Link to={editPath}>Edit task</Link>
+          <Link to={editPath} state={editState}>
+            Edit task
+          </Link>
         </Button>
       </Flex>
     </Stack>
   );
 };
 
-const ViewTask = ({ taskID, editPath }: { taskID: string | number; editPath: string }) => {
-  const data = useApiFetch(`api/tasks/tasks/${taskID}`) as ViewableTask | null;
-  if (data === null) {
+interface ViewTaskProps {
+  taskID: string | number;
+  editPath: string;
+  initial?: ViewableTask;
+}
+
+const ViewTask = ({ taskID, editPath, initial }: ViewTaskProps) => {
+  // Show the copy passed from the task card straight away, and swap in the latest once it's fetched.
+  // The fetch hook can still be holding the previous task's response after the ID changes, so only trust it
+  // when it's for this task.
+  const fetched = useApiFetch(`api/tasks/tasks/${taskID}`) as ViewableTask | null;
+  const task = (fetched && `${fetched.id}` === `${taskID}` ? fetched : initial) ?? null;
+  if (task === null) {
     return <Loader />;
   }
-  return <TaskView task={data} editPath={editPath} />;
+  // Hand Edit what's on screen, which is the latest copy once the fetch is back
+  return <TaskView task={task} editPath={editPath} editState={{ task }} />;
 };
 
 export default ViewTask;

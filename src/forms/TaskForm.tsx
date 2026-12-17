@@ -2,7 +2,7 @@ import { TaskSchema } from '../schemas/TaskSchema';
 import { Form } from '../utils/Form';
 import apiFetch from '../utils/apiFetch';
 import { Box, Button, Flex, Grid, Spacer } from '@chakra-ui/react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface TaskFormValues {
   id: number;
@@ -33,7 +33,9 @@ const toApiDate = (value: TaskFormValues['due_date']) => {
 };
 
 const TaskForm = ({ details, postSave = null, onCancel = null }: TaskFormProps) => {
-  const initialValues = useMemo(() => TaskSchema.cast(details, { stripUnknown: true }) as TaskFormValues, [details]);
+  // The values the form opened with. Kept even if fresher data arrives, like Formik's own initial values,
+  // so what you're typing isn't reset and "what changed" is measured against what you saw
+  const [initialValues] = useState(() => TaskSchema.cast(details, { stripUnknown: true }) as TaskFormValues);
   const [apiLoading, setApiLoading] = useState(false);
   const titleRef = useRef<HTMLDivElement>(null);
 
