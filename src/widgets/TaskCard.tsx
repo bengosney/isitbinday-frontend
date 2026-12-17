@@ -152,7 +152,7 @@ const TaskCard = ({ task, showDueDate = true, onStateChange = null }: TaskCardPr
         flex="none"
         marginTop="-1px"
       >
-        <Link to={`${path}/view/${id}`.replace('//', '/')}>
+        <Link to={`${path}/view/${id}`.replace('//', '/')} state={{ task }}>
           <MdOpenInFull />
         </Link>
       </IconButton>
@@ -165,7 +165,7 @@ const TaskCard = ({ task, showDueDate = true, onStateChange = null }: TaskCardPr
         flex="none"
         marginTop="-1px"
       >
-        <Link to={`${path}/edit/${id}`.replace('//', '/')}>
+        <Link to={`${path}/edit/${id}`.replace('//', '/')} state={{ task }}>
           <MdModeEdit />
         </Link>
       </IconButton>

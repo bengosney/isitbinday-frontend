@@ -1,7 +1,7 @@
 import EditTask from '../widgets/EditTask';
 import Modal from '../widgets/Modal';
 import NewTask from '../widgets/NewTask';
-import ViewTask from '../widgets/ViewTask';
+import ViewTask, { type ViewableTask } from '../widgets/ViewTask';
 import React from 'react';
 import { Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -10,15 +10,26 @@ interface EditTaskRouteProps {
   postSave?: () => void;
 }
 
+// The task card passes the task it already has, so the popup can open at its full size straight away
+const useTaskFromCard = () => (useLocation().state as { task?: Record<string, unknown> } | null)?.task;
+
 const EditTaskRoute = (props: EditTaskRouteProps) => {
   const { id = '' } = useParams<{ id: string }>();
-  return <EditTask taskID={id} {...props} />;
+  return <EditTask taskID={id} initial={useTaskFromCard()} {...props} />;
 };
 
 const ViewTaskRoute = () => {
   const { id = '' } = useParams<{ id: string }>();
   const { pathname } = useLocation();
-  return <ViewTask taskID={id} editPath={pathname.replace(/\/view\/([^/]+)\/?$/, '/edit/$1')} />;
+  const task = useTaskFromCard();
+  return (
+    <ViewTask
+      taskID={id}
+      initial={task as ViewableTask | undefined}
+      editPath={pathname.replace(/\/view\/([^/]+)\/?$/, '/edit/$1')}
+      editState={task ? { task } : undefined}
+    />
+  );
 };
 
 interface TaskModalSectionProps {

@@ -5,12 +5,15 @@ import React from 'react';
 
 interface EditTaskProps {
   taskID: string | number;
+  initial?: Record<string, unknown>;
   postSave?: (resetForm: () => void) => void;
   onCancel?: (() => void) | null;
 }
 
-const EditTask = ({ taskID, postSave, onCancel = null }: EditTaskProps) => {
-  const data = useApiFetch(`api/tasks/tasks/${taskID}`);
+const EditTask = ({ taskID, initial, postSave, onCancel = null }: EditTaskProps) => {
+  // Use the copy passed from the task card if there is one, so the form doesn't open as a spinner first
+  const fetched = useApiFetch(`api/tasks/tasks/${taskID}`);
+  const data = initial ?? fetched;
 
   if (data === null) {
     return <Loader />;
