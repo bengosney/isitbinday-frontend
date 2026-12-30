@@ -1,18 +1,30 @@
 import * as Yup from 'yup';
 
 export const RecipeSchema = Yup.object().shape({
-  id: Yup.number().moreThan(-1).default(0),
-  name: Yup.string().max(30, 'Too long').required('Required').ensure(),
-  time: Yup.number().moreThan(-1).default(0),
-  description: Yup.string().max(512, 'Too long'),
-  link: Yup.string(),
+  name: Yup.string().trim().max(255, 'Too long').required('Required').ensure(),
+  time: Yup.string()
+    .trim()
+    .transform((value) => value || '00:00:00')
+    .default('00:00:00')
+    .matches(/^(?:\d+ )?\d{1,2}:[0-5]\d:[0-5]\d(?:\.\d{1,6})?$/, 'Use HH:MM:SS'),
+  description: Yup.string().max(512, 'Too long').ensure(),
+  link: Yup.string().trim().url('Enter a valid URL').max(200, 'Too long').ensure(),
   ingredients: Yup.array()
     .of(
       Yup.object().shape({
-        name: Yup.string().max(30, 'Too long').required('Required').ensure(),
-        quantity: Yup.number().moreThan(0).default(0),
-        unit: Yup.string().max(30, 'Too long').required('Required').ensure(),
+        name: Yup.string().trim().max(255, 'Too long').required('Required').ensure(),
+        quantity: Yup.number().required('Required'),
+        unit_name: Yup.string()
+          .trim()
+          .max(127, 'Too long')
+          .transform((value) => value || 'of')
+          .default('of'),
       })
     )
-    .ensure(),
+    .default([]),
+  steps: Yup.array()
+    .of(Yup.object({ description: Yup.string().trim().max(512, 'Too long').required('Required') }))
+    .default([]),
 });
+
+export type RecipeValues = Yup.InferType<typeof RecipeSchema>;
