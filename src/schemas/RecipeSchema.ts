@@ -13,7 +13,7 @@ export const RecipeSchema = Yup.object().shape({
     .of(
       Yup.object().shape({
         name: Yup.string().trim().max(255, 'Too long').required('Required').ensure(),
-        quantity: Yup.number().required('Required'),
+        quantity: Yup.number().moreThan(0, 'Must be positive').required('Required'),
         unit_name: Yup.string()
           .trim()
           .max(127, 'Too long')
