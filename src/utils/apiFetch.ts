@@ -173,15 +173,7 @@ export const makeKey = async (url: string, args: unknown) => {
   return `${hash}`.substr(0, 10);
 };
 
-export const apiFetch = async (url: string, args: FetchArgs = null, method: string | null = null) => {
-  const _method = parseInt(`${args?.id || 0}`) > 0 ? 'put' : null;
-  const options = getOptions(args, method || _method);
-
-  window.fetching = (window.fetching || 0) + 1;
-  if (window.fetching === 1) {
-    window.dispatchEvent(new CustomEvent('fetching', { detail: true }));
-  }
-
+const sendRequest = async (url: string, options: ReturnType<typeof getOptions>) => {
   let res = await fetchFromOrigin(url, options);
   if (res.status === 401) {
     let refreshed: boolean | null;
@@ -191,17 +183,13 @@ export const apiFetch = async (url: string, args: FetchArgs = null, method: stri
       refreshed = false;
     }
 
+    if (options.signal?.aborted) throw new Error('Request timed out');
     if (refreshed) {
       options.headers.Authorization = `Bearer ${getToken()}`;
       res = await fetchFromOrigin(url, options);
     } else {
       clearAuth();
     }
-  }
-
-  window.fetching -= 1;
-  if (window.fetching === 0) {
-    window.dispatchEvent(new CustomEvent('fetching', { detail: false }));
   }
 
   if (res.status > 299) {
@@ -213,6 +201,42 @@ export const apiFetch = async (url: string, args: FetchArgs = null, method: stri
   }
 
   return await res.json();
+};
+
+export const apiFetch = async (
+  url: string,
+  args: FetchArgs = null,
+  method: string | null = null,
+  timeoutMs?: number
+) => {
+  const _method = parseInt(`${args?.id || 0}`) > 0 ? 'put' : null;
+  const options = getOptions(args, method || _method);
+  window.fetching = (window.fetching || 0) + 1;
+  if (window.fetching === 1) {
+    window.dispatchEvent(new CustomEvent('fetching', { detail: true }));
+  }
+
+  let timer: number | undefined;
+  try {
+    if (!timeoutMs) return await sendRequest(url, options);
+
+    // Stop waiting even during a shared token refresh, without cancelling it for other callers.
+    const controller = new AbortController();
+    options.signal = controller.signal;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = window.setTimeout(() => {
+        reject(new Error('Request timed out'));
+        controller.abort();
+      }, timeoutMs);
+    });
+    return await Promise.race([sendRequest(url, options), timeout]);
+  } finally {
+    window.clearTimeout(timer);
+    window.fetching -= 1;
+    if (window.fetching === 0) {
+      window.dispatchEvent(new CustomEvent('fetching', { detail: false }));
+    }
+  }
 };
 
 export const useApiFetch = (url: string, args: FetchArgs = null, refreshKey = 0, key: string | null = null) => {
