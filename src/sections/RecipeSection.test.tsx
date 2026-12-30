@@ -63,14 +63,19 @@ test('a manual recipe saves ingredients by unit name and steps in display order'
   await click('Save recipe');
 
   await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1));
-  expect(apiFetch).toHaveBeenCalledWith('api/recipes/recipe/', {
-    name,
-    description: 'Hot bread',
-    link: '',
-    time: '00:05:00',
-    ingredients: [{ name: 'Butter', quantity: 10.5, unit_name: 'g' }],
-    steps: [{ description: 'Toast it.' }, { description: 'Butter it.' }],
-  });
+  expect(apiFetch).toHaveBeenCalledWith(
+    'api/recipes/recipe/',
+    {
+      name,
+      description: 'Hot bread',
+      link: '',
+      time: '00:05:00',
+      ingredients: [{ name: 'Butter', quantity: 10.5, unit_name: 'g' }],
+      steps: [{ description: 'Toast it.' }, { description: 'Butter it.' }],
+    },
+    'POST',
+    expect.any(Number)
+  );
   expect(await screen.findByText('Recipes')).toBeInTheDocument();
 });
 
@@ -83,7 +88,12 @@ test('an edit sends only changed fields and an emptied list clears it', async ()
   await click('Remove step 1');
   await click('Save recipe');
   await waitFor(() =>
-    expect(apiFetch).toHaveBeenCalledWith('api/recipes/recipe/toast/', { name: 'Brown toast', steps: [] }, 'PATCH')
+    expect(apiFetch).toHaveBeenCalledWith(
+      'api/recipes/recipe/toast/',
+      { name: 'Brown toast', steps: [] },
+      'PATCH',
+      expect.any(Number)
+    )
   );
 });
 
@@ -108,8 +118,8 @@ test('replacing ingredients sends just the editable values, including new and de
   fill('Ingredient 2', 'Bread');
   fireEvent.change(screen.getAllByLabelText('Quantity')[1], { target: { value: '2' } });
   await click('Save recipe');
-  await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
-  expect(vi.mocked(apiFetch).mock.calls[1][1]).toEqual({
+  await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(3));
+  expect(vi.mocked(apiFetch).mock.calls[2][1]).toEqual({
     ingredients: [
       { name: 'Butter', quantity: 10, unit_name: 'pinch' },
       { name: 'Bread', quantity: 2, unit_name: 'of' },
@@ -129,7 +139,7 @@ test('invalid cooking times stay in the form and cancel does not submit', async 
 });
 
 test('editing an ingredient keeps rows added since the cached read', async () => {
-  vi.mocked(apiFetch).mockResolvedValueOnce({
+  vi.mocked(apiFetch).mockResolvedValue({
     ...recipe,
     ingredients: [...recipe.ingredients, { name: 'Bread', quantity: '2.00', unit_name: 'slices' }],
   });
@@ -146,7 +156,8 @@ test('editing an ingredient keeps rows added since the cached read', async () =>
           { name: 'Bread', quantity: 2, unit_name: 'slices' },
         ],
       },
-      'PATCH'
+      'PATCH',
+      expect.any(Number)
     )
   );
 });
@@ -171,4 +182,66 @@ test('fields are disabled while a save is pending', async () => {
   expect(screen.getByRole('button', { name: 'Add ingredient' })).toBeDisabled();
   finish();
   expect(await screen.findByText('Recipes')).toBeInTheDocument();
+});
+
+test('a changed list on the server blocks its replacement without losing the draft', async () => {
+  vi.mocked(apiFetch)
+    .mockResolvedValueOnce(recipe)
+    .mockResolvedValueOnce({
+      ...recipe,
+      steps: [...recipe.steps, { description: 'Serve hot.' }],
+    });
+  openRecipes('/toast/edit');
+  await screen.findByLabelText('Step 1');
+  fill('Step 1', 'Grill it.');
+  await click('Save recipe');
+  expect(await screen.findByRole('alert')).toHaveTextContent(/changed/i);
+  expect(screen.getByLabelText('Step 1')).toHaveValue('Grill it.');
+  expect(vi.mocked(apiFetch).mock.calls.some(([, body]) => body)).toBe(false);
+});
+
+test('a lost create response leaves the outcome uncertain and keeps the draft', async () => {
+  vi.mocked(apiFetch).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  openRecipes('/add');
+  fill('Name', 'Toast');
+  await click('Save recipe');
+  expect(await screen.findByRole('alert')).toHaveTextContent(/check your recipes before/i);
+  expect(screen.getByLabelText('Name')).toHaveValue('Toast');
+  expect(apiFetch).toHaveBeenCalledTimes(1);
+});
+
+test('a failed list check sends no changes and leaves the form editable', async () => {
+  vi.mocked(apiFetch).mockResolvedValueOnce(recipe).mockRejectedValueOnce(new Error('Error: 503'));
+  openRecipes('/toast/edit');
+  await screen.findByLabelText('Step 1');
+  await click('Remove step 1');
+  await click('Save recipe');
+  expect(await screen.findByRole('alert')).toHaveTextContent(/check for changes.*503/i);
+  expect(screen.getByLabelText('Name')).toBeEnabled();
+  expect(vi.mocked(apiFetch).mock.calls.map(([, , method]) => method)).toEqual(['GET', 'GET']);
+});
+
+test('zero and negative ingredient quantities block saving', async () => {
+  openRecipes('/add');
+  fill('Name', 'Toast');
+  await click('Add ingredient');
+  fill('Ingredient 1', 'Bread');
+  await click('Add ingredient');
+  fill('Ingredient 2', 'Butter');
+  const [bread, butter] = screen.getAllByLabelText('Quantity');
+  fireEvent.change(bread, { target: { value: '0' } });
+  fireEvent.change(butter, { target: { value: '-1' } });
+  await click('Save recipe');
+  expect(await screen.findAllByText(/Must be positive/)).toHaveLength(2);
+  expect(apiFetch).not.toHaveBeenCalled();
+});
+
+test('recipe details show unit names and fall back to legacy quantity units', () => {
+  vi.mocked(useApiFetch).mockReturnValue({
+    ...recipe,
+    ingredients: [...recipe.ingredients, { id: 8, name: 'Milk', quantity: '25.00', quantity_unit: 'ml' }],
+  });
+  openRecipes('/toast');
+  expect(screen.getByText('10 g')).toBeInTheDocument();
+  expect(screen.getByText('25 ml')).toBeInTheDocument();
 });
