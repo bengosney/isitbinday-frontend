@@ -97,11 +97,28 @@ const RecipeFields = ({ onCancel }: { onCancel: () => void }) => {
   );
 };
 
-type RecipeDetails = Record<string, unknown> & { slug: string };
+const recipeTimeout = 30_000;
+const recipeUrl = (slug: string) => `api/recipes/recipe/${slug}/`;
+const readRecipe = async (slug: string) => {
+  const data = await apiFetch(recipeUrl(slug), null, 'GET', recipeTimeout);
+  if (data?.slug !== slug || data.id == null || !Array.isArray(data.ingredients) || !Array.isArray(data.steps)) {
+    throw new Error('Incomplete recipe');
+  }
+  return { id: data.id, slug, values: RecipeSchema.cast(data, { stripUnknown: true }) };
+};
+
+type RecipeDetails = Awaited<ReturnType<typeof readRecipe>>;
+
+const failureDetail = (error: unknown) => {
+  if (!(error instanceof Error)) return '';
+  const status = /^Error: (\d{3})$/.exec(error.message)?.[1];
+  if (status) return ` (HTTP ${status})`;
+  return error.message === 'Request timed out' ? ' (request timed out)' : '';
+};
 
 const RecipeEditor = ({ details }: { details?: RecipeDetails }) => {
   const navigate = useNavigate();
-  const [initialValues] = useState(() => RecipeSchema.cast(details ?? {}, { stripUnknown: true }));
+  const [initialValues] = useState(() => details?.values ?? RecipeSchema.cast({}));
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -119,6 +136,7 @@ const RecipeEditor = ({ details }: { details?: RecipeDetails }) => {
         onSubmit={async (values, { setStatus }) => {
           setStatus(undefined);
           const recipe = RecipeSchema.cast(values, { stripUnknown: true });
+          let checkingLists = false;
           try {
             if (details) {
               // The API replaces a whole list when present. Leave untouched lists and fields alone.
@@ -127,19 +145,39 @@ const RecipeEditor = ({ details }: { details?: RecipeDetails }) => {
                   ([key, value]) => JSON.stringify(value) !== JSON.stringify(initialValues[key as keyof RecipeValues])
                 )
               );
-              if (Object.keys(changed).length) {
-                await apiFetch(`api/recipes/recipe/${details.slug}/`, changed, 'PATCH');
+              const lists = (['ingredients', 'steps'] as const).filter((key) => key in changed);
+              if (lists.length) {
+                // The server replaces lists without a version check. Catch changes made while editing.
+                checkingLists = true;
+                const latest = await readRecipe(details.slug);
+                if (!mounted.current) return;
+                if (
+                  latest.id !== details.id ||
+                  lists.some((key) => JSON.stringify(latest.values[key]) !== JSON.stringify(initialValues[key]))
+                ) {
+                  setStatus(
+                    'This recipe changed while you were editing. Copy your changes and reopen it before saving.'
+                  );
+                  return;
+                }
+                checkingLists = false;
               }
+              if (Object.keys(changed).length) await apiFetch(recipeUrl(details.slug), changed, 'PATCH', recipeTimeout);
             } else {
-              await apiFetch('api/recipes/recipe/', recipe);
+              await apiFetch('api/recipes/recipe/', recipe, 'POST', recipeTimeout);
             }
             if (mounted.current) navigate('/iibd/recipes', { replace: true });
           } catch (error) {
-            setStatus(
-              error instanceof Error && error.message === 'Error: 400'
-                ? 'Could not save the recipe. Check the details and make sure the name is unique.'
-                : 'Could not save the recipe. Please try again.'
-            );
+            if (!mounted.current) return;
+            if (checkingLists) {
+              setStatus(`Could not check for changes${failureDetail(error)}. No changes were sent. Please try again.`);
+            } else if (error instanceof Error && error.message === 'Error: 400') {
+              setStatus('Could not save the recipe. Check the details and make sure the name is unique.');
+            } else {
+              setStatus(
+                `Could not confirm the save${failureDetail(error)}. Check your recipes before submitting again.`
+              );
+            }
           }
         }}
       >
@@ -153,34 +191,31 @@ const RecipeEditor = ({ details }: { details?: RecipeDetails }) => {
 
 const EditRecipe = ({ slug }: { slug: string }) => {
   const [details, setDetails] = useState<RecipeDetails | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState('');
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // A cached draft could overwrite newer ingredients or steps when a list is replaced.
     let active = true;
-    apiFetch(`api/recipes/recipe/${slug}/`)
+    readRecipe(slug)
       .then((data) => {
-        if (data?.slug !== slug || !Array.isArray(data.ingredients) || !Array.isArray(data.steps)) {
-          throw new Error('Incomplete recipe');
-        }
         if (active) setDetails(data);
       })
-      .catch(() => {
-        if (active) setFailed(true);
+      .catch((error) => {
+        if (active) setFailure(`Could not load the recipe${failureDetail(error)}.`);
       });
     return () => {
       active = false;
     };
   }, [slug, attempt]);
 
-  if (failed) {
+  if (failure) {
     return (
       <>
-        <ErrorMessage role="alert" message="Could not load the recipe." />
+        <ErrorMessage role="alert" message={failure} />
         <Button
           onClick={() => {
-            setFailed(false);
+            setFailure('');
             setAttempt((value) => value + 1);
           }}
         >
