@@ -15,17 +15,18 @@ const RecipeSection = () => {
   const [refreshKey, setRefreshKey] = useState(0);
   const incrementRefreshKey = () => setRefreshKey((prevKey) => prevKey + 1);
 
-  const urlUrl = `${BASE_URL}/from-url`;
-
   const navigate = useNavigate();
 
   const header = (
-    <Flex align="center" mt={2}>
+    <Flex align="center" mt={2} gap={2} wrap="wrap">
       <Heading fontSize="22px" fontWeight={600} letterSpacing="-.01em">
         Recipes
       </Heading>
       <Spacer />
-      <Button size="sm" colorPalette="brand" onClick={() => navigate(urlUrl)}>
+      <Button size="sm" variant="outline" onClick={() => navigate(`${BASE_URL}/from-url`)}>
+        Import from URL
+      </Button>
+      <Button size="sm" colorPalette="brand" onClick={() => navigate(`${BASE_URL}/add`)}>
         <MdAdd />
         Add recipe
       </Button>
@@ -34,15 +35,8 @@ const RecipeSection = () => {
 
   return (
     <Routes>
-      <Route
-        path="add"
-        element={
-          <>
-            {header}
-            <RecipeForm />
-          </>
-        }
-      />
+      <Route path="add" element={<RecipeForm />} />
+      <Route path=":slug/edit" element={<RecipeForm />} />
       <Route
         path="from-url"
         element={
