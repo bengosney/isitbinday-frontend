@@ -26,9 +26,9 @@ const RecipeDetails = () => {
   const [error, setError] = React.useState<string | null>(null);
   const tokens = useTokens();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const details = useApiFetch(`api/recipes/recipe/${slug}`) as any;
+  const details = useApiFetch(`api/recipes/recipe/${slug}/`) as any;
 
-  if (details === null) {
+  if (details === null || details.slug !== slug) {
     return <Loader />;
   }
 
@@ -61,11 +61,14 @@ const RecipeDetails = () => {
         {' / '}
         {slug}
       </Text>
-      <Flex align="flex-start" gap={5}>
+      <Flex align="flex-start" gap={3} wrap="wrap">
         <Heading fontSize={{ base: '26px', md: '32px' }} fontWeight={600} letterSpacing="-.02em" lineHeight={1.15}>
           {details.name}
         </Heading>
         <Spacer />
+        <Button size="sm" variant="outline" onClick={() => navigate('edit')}>
+          Edit recipe
+        </Button>
         <Button
           size="sm"
           variant="outline"
@@ -115,7 +118,9 @@ const RecipeDetails = () => {
                 borderBottomColor={tokens.border}
               >
                 <Text fontFamily="mono" fontSize="12px" color={tokens.textMuted} textAlign="right">
-                  {ingredient.quantity ? `${round(ingredient.quantity)} ${ingredient.quantity_unit || ''}`.trim() : '—'}
+                  {ingredient.quantity
+                    ? `${round(ingredient.quantity)} ${ingredient.unit_name || ingredient.quantity_unit || ''}`.trim()
+                    : '—'}
                 </Text>
                 <Text fontSize="13.5px">{ingredient.name}</Text>
               </Grid>
