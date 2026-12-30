@@ -118,7 +118,9 @@ const RecipeDetails = () => {
                 borderBottomColor={tokens.border}
               >
                 <Text fontFamily="mono" fontSize="12px" color={tokens.textMuted} textAlign="right">
-                  {ingredient.quantity ? `${round(ingredient.quantity)} ${ingredient.quantity_unit || ''}`.trim() : '—'}
+                  {ingredient.quantity
+                    ? `${round(ingredient.quantity)} ${ingredient.unit_name || ingredient.quantity_unit || ''}`.trim()
+                    : '—'}
                 </Text>
                 <Text fontSize="13.5px">{ingredient.name}</Text>
               </Grid>
